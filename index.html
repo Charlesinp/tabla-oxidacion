@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Quimi-Memoria: Estados de Oxidación</title>
+<style>
+  :root{
+    --bg1:#1e0e3c; --bg2:#3a1d6b; --accent:#ff7a3d; --accent2:#ffd23f;
+    --ok:#34d399; --bad:#f87171; --card:#2b1654; --txt:#f5f0ff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Arial,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%, #0d0620);
+    color:var(--txt); overflow-x:hidden;
+  }
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:10px 14px 30px;}
+  h1{font-size:1.3rem;text-align:center;margin:8px 0 2px;}
+  .sub{text-align:center;font-size:.78rem;opacity:.75;margin-bottom:10px;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+  .pill{background:var(--card);border-radius:20px;padding:6px 12px;font-size:.78rem;display:flex;align-items:center;gap:5px;box-shadow:0 2px 6px #0005;}
+  .screen{display:none;flex:1;flex-direction:column;animation:fadein .35s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#ff5478);
+    border:none;color:#fff;padding:14px;border-radius:14px;font-size:1rem;font-weight:700;
+    cursor:pointer;box-shadow:0 4px 0 #b3431f, 0 6px 14px #0006; margin:6px 0; transition:transform .08s;
+    width:100%;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b3431f;}
+  .btn.secondary{background:linear-gradient(135deg,#4b3b8a,#6c4fc7);box-shadow:0 4px 0 #2e2266,0 6px 14px #0006;}
+  .btn.ghost{background:transparent;border:2px solid #6c4fc7;box-shadow:none;}
+  .btn:disabled{opacity:.4;cursor:default}
+  .levelgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+  .levelcard{
+    background:var(--card);border-radius:16px;padding:12px 6px;text-align:center;cursor:pointer;
+    border:2px solid transparent; position:relative; box-shadow:0 3px 8px #0005;
+  }
+  .levelcard.locked{opacity:.4;cursor:not-allowed;}
+  .levelcard.done{border-color:var(--ok);}
+  .levelcard .stars{font-size:.85rem;color:var(--accent2);}
+  .levelcard b{display:block;font-size:1.6rem;}
+  .levelcard small{font-size:.62rem;opacity:.8;}
+  .card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 4px 14px #0006;margin-bottom:12px;}
+  .progressbar{height:10px;background:#1a0d33;border-radius:6px;overflow:hidden;margin:6px 0 14px;}
+  .progressbar > div{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .3s;}
+  .qtext{font-size:1.05rem;text-align:center;margin:10px 0;line-height:1.4;}
+  .qtext .hl{color:var(--accent2);font-weight:800;font-size:1.3rem;}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+  .opt{
+    background:#382170;border:2px solid #5a3aa8;border-radius:12px;padding:14px 6px;text-align:center;
+    cursor:pointer;font-weight:700;font-size:1rem;transition:.15s;
+  }
+  .opt:active{transform:scale(.97);}
+  .opt.correct{background:var(--ok)!important;border-color:var(--ok)!important;color:#06281b;}
+  .opt.wrong{background:var(--bad)!important;border-color:var(--bad)!important;}
+  .flashcard{
+    background:linear-gradient(160deg,#3a2170,#241147);border-radius:20px;min-height:200px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    cursor:pointer;perspective:1000px;padding:20px;box-shadow:0 6px 18px #0006;border:1px solid #5a3aa8;
+  }
+  .flashcard .front{font-size:2.2rem;font-weight:800;}
+  .flashcard .group{font-size:.85rem;opacity:.7;margin-top:6px;}
+  .flashcard .back{font-size:1.6rem;color:var(--accent2);font-weight:800;display:none;}
+  .flashcard.flipped .front{display:none;}
+  .flashcard.flipped .back{display:block;}
+  .matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .matchitem{background:#382170;border-radius:10px;padding:10px;text-align:center;font-size:.85rem;cursor:pointer;border:2px solid #5a3aa8;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center;}
+  .matchitem.sel{border-color:var(--accent2);}
+  .matchitem.matched{background:var(--ok);color:#06281b;opacity:.6;cursor:default;}
+  .timerbar{height:6px;background:#1a0d33;border-radius:4px;overflow:hidden;margin-bottom:10px;}
+  .timerbar > div{height:100%;background:var(--accent2);}
+  .feedback{text-align:center;font-weight:800;font-size:1.1rem;min-height:28px;margin-top:6px;}
+  .feedback.ok{color:var(--ok);} .feedback.bad{color:var(--bad);}
+  .typebox{display:flex;gap:8px;margin-top:10px;}
+  .typebox input{flex:1;padding:12px;border-radius:10px;border:none;font-size:1.1rem;background:#1a0d33;color:#fff;text-align:center;}
+  .resultscreen{text-align:center;}
+  .bigemoji{font-size:3.5rem;margin:10px 0;}
+  .statrow{display:flex;justify-content:space-around;margin:14px 0;}
+  .statrow div{background:var(--card);border-radius:12px;padding:10px 14px;}
+  .heart{color:var(--bad);}
+  footer{text-align:center;font-size:.7rem;opacity:.5;margin-top:auto;padding-top:14px;}
+  .modebtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+  .tag{background:#5a3aa8;border-radius:8px;padding:3px 9px;font-size:.65rem;}
+  .streakfire{font-size:1rem;}
+  .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:30px;font-size:.85rem;z-index:999;box-shadow:0 4px 12px #0008;opacity:0;transition:opacity .3s;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>⚗️ Quimi-Memoria</h1>
+  <div class="sub">Domina los estados de oxidación en 2 días — repetición espaciada + retos</div>
+
+  <div class="topbar">
+    <div class="pill">⭐ <span id="xpDisplay">0</span> XP</div>
+    <div class="pill">🔥 <span id="streakDisplay">0</span> racha</div>
+    <div class="pill">❤️ <span id="livesDisplay">5</span></div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="card">
+      <b>Plan de 2 días</b>
+      <p style="font-size:.85rem;opacity:.85;margin:8px 0 0">
+        Día 1: aprende grupos 1, 2, 6-11 y practica.<br>
+        Día 2: aprende grupos 12-17, repasa todo y haz el Reto Final.<br>
+        El juego usa <b>repetición espaciada</b>: los elementos que falles vuelven a aparecer más seguido.
+      </p>
+    </div>
+    <div id="levelgrid" class="levelgrid"></div>
+    <button class="btn secondary" id="btnReview">🧠 Repaso espaciado (errores pendientes: <span id="dueCount">0</span>)</button>
+    <button class="btn ghost" id="btnReset">Reiniciar progreso</button>
+  </div>
+
+  <!-- LEVEL SELECT MODE -->
+  <div class="screen" id="screen-modeselect">
+    <button class="btn ghost" data-back="home">← Volver</button>
+    <div class="card" id="levelInfoCard"></div>
+    <button class="btn" data-mode="flash">🃏 Flashcards (memorizar)</button>
+    <button class="btn" data-mode="quiz">❓ Quiz de opción múltiple</button>
+    <button class="btn" data-mode="type">⌨️ Escribir el estado</button>
+    <button class="btn" data-mode="match">🔗 Emparejar (memoria)</button>
+    <button class="btn secondary" data-mode="blitz">⚡ Blitz contrarreloj</button>
+  </div>
+
+  <!-- FLASHCARD SCREEN -->
+  <div class="screen" id="screen-flash">
+    <button class="btn ghost" data-back="modeselect">← Volver</button>
+    <div class="progressbar"><div id="flashProgress" style="width:0%"></div></div>
+    <div class="flashcard" id="flashcard">
+      <div class="front" id="flashFront">H</div>
+      <div class="group" id="flashGroup">Grupo 1</div>
+      <div class="back" id="flashBack">+1</div>
+    </div>
+    <div class="modebtns" style="margin-top:14px">
+      <button class="btn" style="background:var(--bad);box-shadow:none;width:auto;flex:1" id="flashHard">😵 Difícil</button>
+      <button class="btn" style="background:var(--ok);color:#06281b;box-shadow:none;width:auto;flex:1" id="flashEasy">😎 Fácil</button>
+    </div>
+  </div>
+
+  <!-- QUIZ / BLITZ SCREEN -->
+  <div class="screen" id="screen-quiz">
+    <button class="btn ghost" data-back="modeselect">← Volver</button>
+    <div class="timerbar" id="quizTimerWrap" style="display:none"><div id="quizTimer" style="width:100%"></div></div>
+    <div class="progressbar"><div id="quizProgress" style="width:0%"></div></div>
+    <div class="card">
+      <div class="qtext" id="quizQuestion">¿Cuál es el estado de oxidación de <span class="hl">Na</span>?</div>
+      <div class="options" id="quizOptions"></div>
+    </div>
+    <div class="feedback" id="quizFeedback"></div>
+  </div>
+
+  <!-- TYPE SCREEN -->
+  <div class="screen" id="screen-type">
+    <button class="btn ghost" data-back="modeselect">← Volver</button>
+    <div class="progressbar"><div id="typeProgress" style="width:0%"></div></div>
+    <div class="card">
+      <div class="qtext" id="typeQuestion">Escribe el estado de oxidación de <span class="hl">Na</span></div>
+      <div class="typebox">
+        <input type="text" id="typeInput" placeholder="ej: +1 o +2,+3" autocomplete="off">
+        <button class="btn" style="width:auto;padding:12px 18px" id="typeSubmit">OK</button>
+      </div>
+    </div>
+    <div class="feedback" id="typeFeedback"></div>
+  </div>
+
+  <!-- MATCH SCREEN -->
+  <div class="screen" id="screen-match">
+    <button class="btn ghost" data-back="modeselect">← Volver</button>
+    <div class="progressbar"><div id="matchProgress" style="width:0%"></div></div>
+    <div class="card"><div class="matchgrid" id="matchGrid"></div></div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="screen-result">
+    <div class="card resultscreen">
+      <div class="bigemoji" id="resultEmoji">🎉</div>
+      <h2 id="resultTitle">¡Nivel completado!</h2>
+      <div class="statrow">
+        <div>✅ <span id="resCorrect">0</span></div>
+        <div>❌ <span id="resWrong">0</span></div>
+        <div>⭐ +<span id="resXp">0</span> XP</div>
+      </div>
+      <button class="btn" id="resultContinue">Continuar</button>
+      <button class="btn ghost" id="resultHome">Ir al mapa</button>
+    </div>
+  </div>
+
+  <footer>Hecho con técnicas de repetición espaciada (SM-2 simplificado), recuperación activa y gamificación · Avanza poco a poco, repasa seguido 🧠</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== DATA ===================== */
+// Each entry: element symbol, group label, list of oxidation states (display string), array of numeric states for type-checks
+const DATA = [
+  {sym:"H", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+  {sym:"Li", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+  {sym:"Na", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+  {sym:"K", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+  {sym:"Rb", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+  {sym:"Cs", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+  {sym:"Fr", group:"Grupo 1 (1A)", states:"+1", nums:["+1"]},
+
+  {sym:"Be", group:"Grupo 2 (2A)", states:"+2", nums:["+2"]},
+  {sym:"Mg", group:"Grupo 2 (2A)", states:"+2", nums:["+2"]},
+  {sym:"Ca", group:"Grupo 2 (2A)", states:"+2", nums:["+2"]},
+  {sym:"Sr", group:"Grupo 2 (2A)", states:"+2", nums:["+2"]},
+  {sym:"Ba", group:"Grupo 2 (2A)", states:"+2", nums:["+2"]},
+  {sym:"Ra", group:"Grupo 2 (2A)", states:"+2", nums:["+2"]},
+
+  {sym:"Cr", group:"Grupo 6 (6B)", states:"+2,+3,+6", nums:["+2","+3","+6"]},
+  {sym:"Mn", group:"Grupo 7 (7B)", states:"+2,+3,+4,+6,+7", nums:["+2","+3","+4","+6","+7"]},
+  {sym:"Fe", group:"Grupo 8 (8B)", states:"+2,+3", nums:["+2","+3"]},
+  {sym:"Co", group:"Grupo 9 (8B)", states:"+2,+3", nums:["+2","+3"]},
+  {sym:"Ni", group:"Grupo 10 (8B)", states:"+2,+3", nums:["+2","+3"]},
+  {sym:"Cu", group:"Grupo 11 (1B)", states:"+1,+2", nums:["+1","+2"]},
+  {sym:"Ag", group:"Grupo 11 (1B)", states:"+1", nums:["+1"]},
+  {sym:"Au", group:"Grupo 11 (1B)", states:"+1,+3", nums:["+1","+3"]},
+
+  {sym:"Zn", group:"Grupo 12 (2B)", states:"+2", nums:["+2"]},
+  {sym:"Cd", group:"Grupo 12 (2B)", states:"+2", nums:["+2"]},
+  {sym:"Hg", group:"Grupo 12 (2B)", states:"+1,+2", nums:["+1","+2"]},
+
+  {sym:"B", group:"Grupo 13 (3A)", states:"+3,-3", nums:["+3","-3"]},
+  {sym:"Al", group:"Grupo 13 (3A)", states:"+3,-3", nums:["+3","-3"]},
+  {sym:"Ga", group:"Grupo 13 (3A)", states:"+3,-3", nums:["+3","-3"]},
+  {sym:"In", group:"Grupo 13 (3A)", states:"+3,-3", nums:["+3","-3"]},
+  {sym:"Tl", group:"Grupo 13 (3A)", states:"+3,-3", nums:["+3","-3"]},
+
+  {sym:"C", group:"Grupo 14 (4A)", states:"+2,+4,-4", nums:["+2","+4","-4"]},
+  {sym:"Si", group:"Grupo 14 (4A)", states:"+2,+4", nums:["+2","+4"]},
+  {sym:"Ge", group:"Grupo 14 (4A)", states:"+2,+4", nums:["+2","+4"]},
+  {sym:"Sn", group:"Grupo 14 (4A)", states:"+2,+4", nums:["+2","+4"]},
+  {sym:"Pb", group:"Grupo 14 (4A)", states:"+2,+4", nums:["+2","+4"]},
+
+  {sym:"N", group:"Grupo 15 (5A)", states:"-3,+3,+5", nums:["-3","+3","+5"]},
+  {sym:"P", group:"Grupo 15 (5A)", states:"-3,+3,+5", nums:["-3","+3","+5"]},
+  {sym:"As", group:"Grupo 15 (5A)", states:"-3,+3,+5", nums:["-3","+3","+5"]},
+  {sym:"Sb", group:"Grupo 15 (5A)", states:"-3,+3,+5", nums:["-3","+3","+5"]},
+  {sym:"Bi", group:"Grupo 15 (5A)", states:"-3,+3,+5", nums:["-3","+3","+5"]},
+
+  {sym:"O", group:"Grupo 16 (6A)", states:"-2", nums:["-2"]},
+  {sym:"S", group:"Grupo 16 (6A)", states:"+2,+4,+6,-2", nums:["+2","+4","+6","-2"]},
+  {sym:"Se", group:"Grupo 16 (6A)", states:"+2,+4,+6,-2", nums:["+2","+4","+6","-2"]},
+  {sym:"Te", group:"Grupo 16 (6A)", states:"+2,+4,+6,-2", nums:["+2","+4","+6","-2"]},
+  {sym:"Po", group:"Grupo 16 (6A)", states:"+2,+4,+6,-2", nums:["+2","+4","+6","-2"]},
+
+  {sym:"F", group:"Grupo 17 (7A)", states:"-1", nums:["-1"]},
+  {sym:"Cl", group:"Grupo 17 (7A)", states:"+1,+3,+5,+7,-1", nums:["+1","+3","+5","+7","-1"]},
+  {sym:"Br", group:"Grupo 17 (7A)", states:"+1,+3,+5,+7,-1", nums:["+1","+3","+5","+7","-1"]},
+  {sym:"I", group:"Grupo 17 (7A)", states:"+1,+3,+5,+7,-1", nums:["+1","+3","+5","+7","-1"]},
+  {sym:"At", group:"Grupo 17 (7A)", states:"+1,+3,+5,+7,-1", nums:["+1","+3","+5","+7","-1"]},
+];
+
+// Levels grouping (designed for a 2-day curve, simple -> complex)
+const LEVELS = [
+  {id:1, name:"Alcalinos", day:1, filter: e=>e.group.startsWith("Grupo 1 ")},
+  {id:2, name:"Alcalinotérreos", day:1, filter: e=>e.group.startsWith("Grupo 2")},
+  {id:3, name:"Metales transición I", day:1, filter: e=>["Cr","Mn","Fe"].includes(e.sym)},
+  {id:4, name:"Metales transición II", day:1, filter: e=>["Co","Ni","Cu","Ag","Au"].includes(e.sym)},
+  {id:5, name:"Grupo 12 y 13", day:2, filter: e=>e.group.startsWith("Grupo 12")||e.group.startsWith("Grupo 13")},
+  {id:6, name:"Carbonoideos (14)", day:2, filter: e=>e.group.startsWith("Grupo 14")},
+  {id:7, name:"Nitrogenoideos (15)", day:2, filter: e=>e.group.startsWith("Grupo 15")},
+  {id:8, name:"Anfígenos (16)", day:2, filter: e=>e.group.startsWith("Grupo 16")},
+  {id:9, name:"Halógenos (17)", day:2, filter: e=>e.group.startsWith("Grupo 17")},
+  {id:10, name:"🏆 Reto Final (todos)", day:2, filter: e=>true, isFinal:true},
+];
+LEVELS.forEach(l=>l.items = DATA.filter(l.filter));
+
+/* ===================== STATE / PERSISTENCE ===================== */
+const STORE_KEY = "quimi-memoria-v1";
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { xp:0, streak:0, lives:5, lastPlay:null, levelStars:{}, srs:{} };
+}
+function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+let state = loadState();
+
+// SRS (simplified SM-2): per element key -> {box, due (timestamp), reps}
+function srsKey(sym){ return sym; }
+function ensureSrs(sym){
+  if(!state.srs[sym]) state.srs[sym] = {box:0, due:0, reps:0, lapses:0};
+  return state.srs[sym];
+}
+const BOX_INTERVAL_MIN = [0, 1, 10, 60, 24*60, 3*24*60, 7*24*60]; // minutes, escalating
+function srsAnswer(sym, correct){
+  const s = ensureSrs(sym);
+  if(correct){
+    s.box = Math.min(s.box+1, BOX_INTERVAL_MIN.length-1);
+    s.reps++;
+  } else {
+    s.box = 0;
+    s.lapses++;
+  }
+  const mins = BOX_INTERVAL_MIN[s.box];
+  s.due = Date.now() + mins*60*1000;
+  saveState();
+}
+function dueElements(){
+  const now = Date.now();
+  return DATA.filter(e=>{
+    const s = state.srs[e.sym];
+    return s && s.due <= now && s.box < BOX_INTERVAL_MIN.length-1+1; // anything tracked & due
+  });
+}
+
+/* ===================== UTIL ===================== */
+function $(id){ return document.getElementById(id); }
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('screen-'+id).classList.add('active');
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+function addXp(n){
+  state.xp += n; $('xpDisplay').textContent = state.xp; saveState();
+}
+function updateTop(){
+  $('xpDisplay').textContent = state.xp;
+  $('streakDisplay').textContent = state.streak;
+  $('livesDisplay').textContent = state.lives;
+  $('dueCount').textContent = dueElements().length;
+}
+function loseLife(){
+  state.lives = Math.max(0, state.lives-1);
+  saveState(); updateTop();
+}
+function gainStreak(){ state.streak++; saveState(); updateTop(); }
+function resetStreak(){ state.streak=0; saveState(); updateTop(); }
+
+/* ===================== HOME / LEVEL MAP ===================== */
+function isLevelUnlocked(idx){
+  if(idx===0) return true;
+  const prev = LEVELS[idx-1];
+  return (state.levelStars[prev.id]||0) > 0;
+}
+function renderLevelGrid(){
+  const grid = $('levelgrid');
+  grid.innerHTML = '';
+  LEVELS.forEach((lvl, idx)=>{
+    const unlocked = isLevelUnlocked(idx);
+    const stars = state.levelStars[lvl.id]||0;
+    const div = document.createElement('div');
+    div.className = 'levelcard' + (unlocked?'':' locked') + (stars>0?' done':'');
+    div.innerHTML = `<b>${lvl.isFinal?'🏆':idx+1}</b><small>${lvl.name}</small>
+      <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+      <div class="tag">Día ${lvl.day}</div>`;
+    if(unlocked) div.onclick = ()=> openModeSelect(lvl);
+    grid.appendChild(div);
+  });
+  updateTop();
+}
+
+let currentLevel = null;
+function openModeSelect(lvl){
+  currentLevel = lvl;
+  $('levelInfoCard').innerHTML = `<b>${lvl.name}</b><p style="font-size:.85rem;opacity:.85;margin-top:6px">
+    ${lvl.items.length} elementos · Día ${lvl.day}<br>
+    Elige cómo quieres practicar. Te recomendamos: Flashcards → Quiz → Escribir → Blitz.</p>`;
+  showScreen('modeselect');
+}
+
+/* ===================== SESSION ENGINE ===================== */
+let session = null; // {items, idx, correct, wrong, mode, ...}
+
+function startSession(mode, items){
+  session = { mode, items: shuffle(items), idx:0, correct:0, wrong:0, xp:0 };
+  if(mode==='flash') runFlash();
+  else if(mode==='quiz') runQuiz(false);
+  else if(mode==='blitz') runQuiz(true);
+  else if(mode==='type') runType();
+  else if(mode==='match') runMatch();
+}
+
+function nextOrFinish(){
+  session.idx++;
+  if(session.idx >= session.items.length){
+    finishSession();
+    return false;
+  }
+  return true;
+}
+
+function finishSession(){
+  // unlock star for level
+  if(currentLevel){
+    const acc = session.correct/(session.correct+session.wrong||1);
+    let stars = acc>=0.9?3:acc>=0.7?2:1;
+    state.levelStars[currentLevel.id] = Math.max(state.levelStars[currentLevel.id]||0, stars);
+  }
+  addXp(session.xp);
+  saveState();
+  $('resCorrect').textContent = session.correct;
+  $('resWrong').textContent = session.wrong;
+  $('resXp').textContent = session.xp;
+  $('resultEmoji').textContent = session.wrong===0 ? '🌟' : (session.correct>session.wrong?'🎉':'💪');
+  $('resultTitle').textContent = session.wrong===0 ? '¡Perfecto! Memoria de hierro' : '¡Sesión completada!';
+  showScreen('result');
+}
+
+/* ---------- FLASHCARDS ---------- */
+function runFlash(){
+  showScreen('flash');
+  renderFlash();
+}
+function renderFlash(){
+  const item = session.items[session.idx];
+  const card = $('flashcard');
+  card.classList.remove('flipped');
+  $('flashFront').textContent = item.sym;
+  $('flashGroup').textContent = item.group;
+  $('flashBack').textContent = item.states;
+  $('flashProgress').style.width = (100*session.idx/session.items.length)+'%';
+  card.onclick = ()=> card.classList.toggle('flipped');
+}
+$('flashHard').onclick = ()=>{
+  const item = session.items[session.idx];
+  srsAnswer(item.sym, false);
+  session.wrong++;
+  if(nextOrFinish()) renderFlash();
+};
+$('flashEasy').onclick = ()=>{
+  const item = session.items[session.idx];
+  srsAnswer(item.sym, true);
+  session.correct++; session.xp += 5;
+  if(nextOrFinish()) renderFlash();
+};
+
+/* ---------- QUIZ / BLITZ ---------- */
+let quizTimerId = null;
+function runQuiz(timed){
+  session.timed = timed;
+  showScreen('quiz');
+  $('quizTimerWrap').style.display = timed ? 'block' : 'none';
+  renderQuiz();
+}
+function renderQuiz(){
+  clearInterval(quizTimerId);
+  const item = session.items[session.idx];
+  $('quizProgress').style.width = (100*session.idx/session.items.length)+'%';
+  $('quizQuestion').innerHTML = `¿Estado(s) de oxidación de <span class="hl">${item.sym}</span> (${item.group})?`;
+  $('quizFeedback').textContent = '';
+  $('quizFeedback').className = 'feedback';
+
+  // build options: correct + 3 distractors from other items' states
+  const others = shuffle(DATA.filter(d=>d.states!==item.states)).slice(0,3).map(d=>d.states);
+  const opts = shuffle([item.states, ...others]);
+  const optDiv = $('quizOptions');
+  optDiv.innerHTML = '';
+  opts.forEach(opt=>{
+    const b = document.createElement('div');
+    b.className = 'opt';
+    b.textContent = opt;
+    b.onclick = ()=> handleQuizAnswer(b, opt, item);
+    optDiv.appendChild(b);
+  });
+
+  if(session.timed){
+    let timeLeft = 100;
+    $('quizTimer').style.width = '100%';
+    quizTimerId = setInterval(()=>{
+      timeLeft -= 2;
+      $('quizTimer').style.width = timeLeft+'%';
+      if(timeLeft<=0){
+        clearInterval(quizTimerId);
+        handleQuizAnswer(null, null, item, true);
+      }
+    }, 80);
+  }
+}
+function handleQuizAnswer(btnEl, chosen, item, timeout){
+  clearInterval(quizTimerId);
+  document.querySelectorAll('.opt').forEach(o=>o.onclick=null);
+  const correct = chosen === item.states;
+  document.querySelectorAll('.opt').forEach(o=>{
+    if(o.textContent === item.states) o.classList.add('correct');
+    else if(o===btnEl) o.classList.add('wrong');
+  });
+  srsAnswer(item.sym, correct);
+  if(correct){
+    session.correct++; session.xp += session.timed?12:8; gainStreak();
+    $('quizFeedback').textContent = '✅ ¡Correcto!'; $('quizFeedback').className='feedback ok';
+  } else {
+    session.wrong++; resetStreak(); loseLife();
+    $('quizFeedback').textContent = timeout? '⌛ ¡Se acabó el tiempo! Era '+item.states : '❌ Era '+item.states;
+    $('quizFeedback').className='feedback bad';
+  }
+  setTimeout(()=>{ if(nextOrFinish()) renderQuiz(); }, 1100);
+}
+
+/* ---------- TYPE MODE ---------- */
+function runType(){
+  showScreen('type');
+  renderType();
+}
+function normalize(str){
+  return str.replace(/\s+/g,'').split(',').map(s=>s.trim()).filter(Boolean).sort().join(',');
+}
+function renderType(){
+  const item = session.items[session.idx];
+  $('typeProgress').style.width = (100*session.idx/session.items.length)+'%';
+  $('typeQuestion').innerHTML = `Escribe el/los estado(s) de oxidación de <span class="hl">${item.sym}</span> <br><small style="opacity:.7">(separa con comas, ej: +2,+3)</small>`;
+  $('typeInput').value=''; $('typeInput').focus();
+  $('typeFeedback').textContent=''; $('typeFeedback').className='feedback';
+  $('typeSubmit').onclick = ()=> checkType(item);
+  $('typeInput').onkeydown = (e)=>{ if(e.key==='Enter') checkType(item); };
+}
+function checkType(item){
+  const val = $('typeInput').value;
+  if(!val.trim()) return;
+  const correct = normalize(val) === normalize(item.states);
+  srsAnswer(item.sym, correct);
+  if(correct){
+    session.correct++; session.xp += 10; gainStreak();
+    $('typeFeedback').textContent='✅ ¡Exacto!'; $('typeFeedback').className='feedback ok';
+  } else {
+    session.wrong++; resetStreak(); loseLife();
+    $('typeFeedback').textContent='❌ Era: '+item.states; $('typeFeedback').className='feedback bad';
+  }
+  $('typeSubmit').onclick = null;
+  setTimeout(()=>{ if(nextOrFinish()) renderType(); }, 1300);
+}
+
+/* ---------- MATCH MODE ---------- */
+function runMatch(){
+  showScreen('match');
+  // take up to 6 items per round to keep grid manageable
+  session.matchPool = session.items.slice(0, Math.min(6, session.items.length));
+  session.matchedCount = 0;
+  session.selected = null;
+  renderMatch();
+}
+function renderMatch(){
+  const pool = session.matchPool;
+  let pairs = [];
+  pool.forEach((it,i)=>{
+    pairs.push({key:i, type:'sym', text:it.sym, matched:false});
+    pairs.push({key:i, type:'state', text:it.states, matched:false});
+  });
+  pairs = shuffle(pairs);
+  const grid = $('matchGrid');
+  grid.innerHTML='';
+  pairs.forEach((p, idx)=>{
+    const div = document.createElement('div');
+    div.className='matchitem';
+    div.textContent = p.text;
+    div.dataset.key = p.key;
+    div.dataset.idx = idx;
+    div.onclick = ()=> handleMatchClick(div, p, pairs);
+    grid.appendChild(div);
+  });
+  $('matchProgress').style.width = '0%';
+  session._pairs = pairs;
+}
+function handleMatchClick(div, p, pairs){
+  if(div.classList.contains('matched')) return;
+  if(session.selected){
+    if(session.selected.div === div) return;
+    const a = session.selected;
+    if(a.p.key === p.key && a.p.type !== p.type){
+      a.div.classList.add('matched'); div.classList.add('matched');
+      a.div.classList.remove('sel');
+      session.matchedCount++;
+      session.correct++;
+      const item = session.matchPool[p.key];
+      srsAnswer(item.sym, true);
+      session.xp += 6;
+      $('matchProgress').style.width = (100*session.matchedCount/session.matchPool.length)+'%';
+      session.selected = null;
+      if(session.matchedCount >= session.matchPool.length){
+        session.items = session.items.slice(session.matchPool.length);
+        if(session.items.length>0){
+          session.matchPool = session.items.slice(0, Math.min(6, session.items.length));
+          session.matchedCount = 0;
+          setTimeout(renderMatch, 500);
+        } else {
+          setTimeout(finishSession, 500);
+        }
+      }
+    } else {
+      div.classList.add('sel');
+      session.wrong++;
+      const item = session.matchPool[a.p.key];
+      srsAnswer(item.sym, false);
+      setTimeout(()=>{
+        a.div.classList.remove('sel');
+        div.classList.remove('sel');
+      }, 450);
+      session.selected = null;
+    }
+  } else {
+    div.classList.add('sel');
+    session.selected = {div, p};
+  }
+}
+
+/* ===================== REVIEW (SRS) MODE ===================== */
+function startReview(){
+  const due = dueElements();
+  if(due.length===0){ toast('🎉 No tienes repasos pendientes. ¡Sigue practicando niveles!'); return; }
+  currentLevel = null;
+  startSession('quiz', due);
+}
+
+/* ===================== EVENT WIRING ===================== */
+document.querySelectorAll('[data-back]').forEach(b=>{
+  b.addEventListener('click', ()=> showScreen(b.dataset.back));
+});
+document.querySelectorAll('[data-mode]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    if(state.lives<=0){ toast('💔 Sin vidas. Espera o reinicia progreso.'); return; }
+    startSession(b.dataset.mode, currentLevel.items);
+  });
+});
+$('btnReview').addEventListener('click', startReview);
+$('btnReset').addEventListener('click', ()=>{
+  if(confirm('¿Seguro que quieres borrar todo tu progreso?')){
+    localStorage.removeItem(STORE_KEY);
+    state = loadState();
+    renderLevelGrid();
+  }
+});
+$('resultContinue').addEventListener('click', ()=>{
+  if(currentLevel) openModeSelect(currentLevel);
+  else showScreen('home');
+  renderLevelGrid();
+});
+$('resultHome').addEventListener('click', ()=>{ showScreen('home'); renderLevelGrid(); });
+
+// regenerate a life every 30 min if below max (simple cooldown using lastPlay timestamp check on load)
+function regenLives(){
+  if(state.lives>=5) return;
+  const now = Date.now();
+  if(!state.lastRegen) state.lastRegen = now;
+  const elapsedMin = (now-state.lastRegen)/60000;
+  const regenCount = Math.floor(elapsedMin/30);
+  if(regenCount>0){
+    state.lives = Math.min(5, state.lives+regenCount);
+    state.lastRegen = now;
+    saveState();
+  }
+}
+regenLives();
+renderLevelGrid();
+</script>
+</body>
+</html>
